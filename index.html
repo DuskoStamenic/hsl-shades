@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSL shades</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #161616);
+  --ink: light-dark(#161616, #f2f2f2);
+  --muted: light-dark(#5c5c5c, #a8a8a8);
+  --line: light-dark(#8a8a8a, #757575);
+}
+
+* { box-sizing: border-box; min-width: 0; }
+
+body {
+  margin: 0 auto;
+  max-width: 1080px;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1 { margin: 0 0 1.5rem; font-size: 1.5rem; line-height: 1.2; }
+
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* Boxes */
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.box {
+  aspect-ratio: 1;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  /* keeps near-white and near-black boxes visible against the page */
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35);
+}
+
+.hex { font-weight: 600; font-variant-numeric: tabular-nums; }
+.step { font-size: 0.8125rem; }
+
+/* Box count */
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 2.25rem;
+}
+.count p { margin: 0 auto 0 0; color: var(--muted); }
+.count button {
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--ink);
+}
+.count button:hover:not(:disabled) { border-color: var(--ink); }
+.count button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Sliders */
+.sliders { display: grid; gap: 1.25rem; }
+.slider {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 1rem;
+}
+.slider output { text-align: right; font-variant-numeric: tabular-nums; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 8px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35);
+}
+input[type="range"]::-moz-range-track {
+  height: 16px;
+  border-radius: 8px;
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.35);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -6px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--base);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 2px 5px rgb(0 0 0 / 0.3);
+}
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--base);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 2px 5px rgb(0 0 0 / 0.3);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  .boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+  .hex { font-size: 0.9375rem; }
+  .count p { flex-basis: 100%; }
+  .count button { flex: 1; }
+  .slider { grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; }
+  .slider input { grid-row: 2; grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+  <h1>HSL shades</h1>
+
+  <main>
+    <div class="boxes" id="boxes"></div>
+
+    <div class="count">
+      <p>Click a box to copy its hex. <span id="count"></span></p>
+      <button type="button" id="remove">Remove box</button>
+      <button type="button" id="add">Add box</button>
+    </div>
+
+    <div class="sliders">
+      <div class="slider">
+        <label for="h">Hue</label>
+        <input type="range" id="h" min="0" max="360" value="250">
+        <output id="h-out" for="h"></output>
+      </div>
+      <div class="slider">
+        <label for="s">Saturation</label>
+        <input type="range" id="s" min="0" max="100" value="45">
+        <output id="s-out" for="s"></output>
+      </div>
+      <div class="slider">
+        <label for="l">Lightness</label>
+        <input type="range" id="l" min="0" max="100" value="55">
+        <output id="l-out" for="l"></output>
+      </div>
+    </div>
+  </main>
+
+  <div class="sr-only" role="status" id="status"></div>
+
+<script>
+{
+  // Lightness steps, in the order boxes appear. The first 5 are always shown;
+  // "Add box" reveals the next one, and boxes are displayed dark to light.
+  const STEPS = [-20, -10, 0, 10, 20, /* added: */ 30, -30, 5, -5, 15, -15, 25];
+  const MIN = 5;
+  const MAX = STEPS.length;
+
+  const $ = id => document.getElementById(id);
+  let count = MIN;
+
+  const clamp = n => Math.min(100, Math.max(0, n));
+
+  function hslToRgb(h, s, l) {
+    s /= 100; l /= 100;
+    const a = s * Math.min(l, 1 - l);
+    const channel = n => {
+      const k = (n + h / 30) % 12;
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    };
+    return [channel(0), channel(8), channel(4)];
+  }
+
+  const toHex = rgb => '#' + rgb.map(c => c.toString(16).padStart(2, '0')).join('').toUpperCase();
+
+  // Black or white text, whichever has more contrast (WCAG luminance)
+  function textOn(rgb) {
+    const [r, g, b] = rgb.map(c => {
+      c /= 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+  }
+
+  function stepLabel(step, l) {
+    if (step === 0) return 'base';
+    if (l + step >= 100) return 'white';
+    if (l + step <= 0) return 'black';
+    return `l ${step > 0 ? '+' : '-'} ${Math.abs(step)}`;
+  }
+
+  // Rebuild the boxes (only when the number of boxes changes)
+  function build() {
+    const steps = STEPS.slice(0, count).sort((a, b) => a - b);
+    $('boxes').style.setProperty('--cols', count <= 6 ? count : Math.ceil(count / 2));
+    $('boxes').replaceChildren(...steps.map(step => {
+      const box = document.createElement('button');
+      box.type = 'button';
+      box.className = 'box';
+      box.dataset.step = step;
+      box.innerHTML = '<span class="hex"></span><span class="step"></span>';
+      box.addEventListener('click', () => copy(box));
+      return box;
+    }));
+    $('count').textContent = `${count} of ${MAX} boxes.`;
+    $('remove').disabled = count === MIN;
+    $('add').disabled = count === MAX;
+    paint();
+  }
+
+  // Recolor everything from the sliders
+  function paint() {
+    const h = +$('h').value, s = +$('s').value, l = +$('l').value;
+
+    for (const box of $('boxes').children) {
+      const step = +box.dataset.step;
+      const rgb = hslToRgb(h, s, clamp(l + step));
+      const hex = toHex(rgb);
+      box.dataset.hex = hex;
+      box.style.backgroundColor = hex;
+      box.style.color = textOn(rgb);
+      box.querySelector('.hex').textContent = hex;
+      box.querySelector('.step').textContent = stepLabel(step, l);
+      box.setAttribute('aria-label', `Copy ${hex}, ${stepLabel(step, l)}`);
+    }
+
+    $('h-out').textContent = `${h}°`;
+    $('s-out').textContent = `${s}%`;
+    $('l-out').textContent = `${l}%`;
+
+    const root = document.documentElement.style;
+    root.setProperty('--base', `hsl(${h} ${s}% ${l}%)`);
+    const hues = [0, 60, 120, 180, 240, 300, 360].map(d => `hsl(${d} 90% 55%)`);
+    $('h').style.setProperty('--track', `linear-gradient(to right, ${hues})`);
+    $('s').style.setProperty('--track', `linear-gradient(to right, hsl(${h} 0% ${l}%), hsl(${h} 100% ${l}%))`);
+    $('l').style.setProperty('--track', `linear-gradient(to right, #000, hsl(${h} ${s}% 50%), #fff)`);
+  }
+
+  async function writeClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback for browsers or frames that block the Clipboard API
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.style.cssText = 'position:fixed;opacity:0';
+      const focused = document.activeElement;
+      document.body.append(field);
+      field.select();
+      const ok = document.execCommand('copy');
+      field.remove();
+      focused?.focus();
+      return ok;
+    }
+  }
+
+  async function copy(box) {
+    const hex = box.dataset.hex;
+    const ok = await writeClipboard(hex);
+    const label = box.querySelector('.step');
+    label.textContent = ok ? 'Copied' : "Couldn't copy";
+    $('status').textContent = ok ? `Copied ${hex}` : `Couldn't copy ${hex}`;
+    clearTimeout(box.timer);
+    box.timer = setTimeout(() => {
+      label.textContent = stepLabel(+box.dataset.step, +$('l').value);
+      $('status').textContent = '';
+    }, 1200);
+  }
+
+  for (const id of ['h', 's', 'l']) $(id).addEventListener('input', paint);
+  $('add').addEventListener('click', () => { if (count < MAX) { count++; build(); } });
+  $('remove').addEventListener('click', () => { if (count > MIN) { count--; build(); } });
+
+  build();
+}
+</script>
+</body>
+</html>
